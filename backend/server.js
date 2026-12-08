@@ -1,47 +1,43 @@
-// Load environment variables from .env at application startup
+// 1. Load environment variables from .env first
 require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
+const requestLogger = require('./middleware/requestLogger');
+const { notFound, errorHandler } = require('./middleware/errorHandler');
 const registerParcelListeners = require('./listeners/parcelListener');
 const apiRoutes = require('./routes');
+const authRoutes = require('./routes/auth');
 
-// Initialize the Express application
+// Initialize Express application
 const app = express();
 
-// Connect to MongoDB before handling requests
+// 2. Connect to MongoDB
 connectDB();
 
-// Register Node event listeners for parcel events
-registerParcelListeners();
-
-// Enable Cross-Origin Resource Sharing for frontend requests
+// 3. Enable CORS for cross-origin frontend requests
 app.use(cors());
 
-// Parse incoming JSON request bodies into req.body
+// 4. Log every HTTP request and its response time
+app.use(requestLogger);
+
+// 5. Parse incoming JSON request bodies
 app.use(express.json());
 
-// Mount all API routes under /api
+// 6. Mount routers
+app.use('/api/v1/auth', authRoutes);
 app.use('/api', apiRoutes);
 
-// Fallback 404 handler for unknown routes
-app.use((req, res) => {
-  res.status(404).json({ message: `Route not found: ${req.originalUrl}` });
-});
+// 7. Handle unmatched routes with 404 JSON
+app.use(notFound);
 
-// Central error-handling middleware
-app.use((err, req, res, next) => {
-  console.error('Server error:', err.message);
-  res.status(err.statusCode || 500).json({
-    message: err.message || 'Internal server error',
-  });
-});
+// 8. Global error handler (must be registered last)
+app.use(errorHandler);
 
-// Read port from environment variables with a safe local default
+// 9. Register event listeners and start listening on process.env.PORT
+registerParcelListeners();
 const PORT = process.env.PORT || 5000;
-
-// Start the HTTP server
 app.listen(PORT, () => {
   console.log(`SwiftParcel server running on port ${PORT}`);
 });
