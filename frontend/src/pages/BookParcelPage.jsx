@@ -100,25 +100,34 @@ export default function BookParcelPage() {
 
   return (
     <section className="page-section">
-      <div className="page-header">
-        <h1>Book a Parcel</h1>
-        <p className="muted-text">
-          Select an origin hub, enter destination and weight, and review your estimated charge.
-        </p>
+      <div className="page-hero">
+        <div className="page-hero-copy">
+          <span className="page-hero-eyebrow">SwiftParcel · Customer Dispatch</span>
+          <h1>Book a Parcel</h1>
+          <p>
+            Select an operational origin hub, enter destination and weight, and review your
+            estimated server rate.
+          </p>
+        </div>
+        <Link to="/my-parcels" className="btn btn-hero-ghost">
+          View My Parcels
+        </Link>
       </div>
 
       <div className="card form-card">
         {error && (
-          <div className="alert alert-error" role="alert">
+          <div className="alert alert-error" role="alert" aria-live="polite">
             {error}
           </div>
         )}
 
         {trackingId && (
-          <div className="alert alert-success" role="status">
+          <div className="alert alert-success" role="status" aria-live="polite">
             <div>
               Parcel booked successfully. Tracking ID:{' '}
-              <strong className="mono">{trackingId}</strong>
+              <strong className="mono" translate="no">
+                {trackingId}
+              </strong>
             </div>
             <Link to="/my-parcels" className="btn-link">
               View in My Parcels
@@ -131,13 +140,14 @@ export default function BookParcelPage() {
             <label htmlFor="originHubId">Origin Hub</label>
             <select
               id="originHubId"
+              name="originHubId"
               required
               disabled={hubsLoading}
               value={originHubId}
               onChange={(e) => setOriginHubId(e.target.value)}
             >
               <option value="">
-                {hubsLoading ? 'Loading hubs...' : 'Select an origin hub'}
+                {hubsLoading ? 'Loading hubs…' : 'Select an origin hub'}
               </option>
               {hubs.map((hub) => (
                 <option key={hub._id} value={hub._id}>
@@ -152,11 +162,13 @@ export default function BookParcelPage() {
             <label htmlFor="destinationCity">Destination City</label>
             <input
               id="destinationCity"
+              name="destinationCity"
               type="text"
+              autoComplete="off"
               required
               value={destinationCity}
               onChange={(e) => setDestinationCity(e.target.value)}
-              placeholder="Pune"
+              placeholder="Pune…"
             />
           </div>
 
@@ -165,7 +177,10 @@ export default function BookParcelPage() {
               <label htmlFor="weightKg">Weight (kg)</label>
               <input
                 id="weightKg"
+                name="weightKg"
                 type="number"
+                inputMode="decimal"
+                autoComplete="off"
                 step="0.1"
                 min="0.1"
                 max="30"
@@ -179,6 +194,7 @@ export default function BookParcelPage() {
               <label htmlFor="serviceType">Service Type</label>
               <select
                 id="serviceType"
+                name="serviceType"
                 value={serviceType}
                 onChange={(e) => setServiceType(e.target.value)}
               >
@@ -191,11 +207,11 @@ export default function BookParcelPage() {
           {/* Derived live during render; server computes authoritative charge */}
           <div className="estimate-box">
             <span>Estimated charge:</span>
-            <strong className="mono">₹{estimate}</strong>
+            <strong className="mono">₹{new Intl.NumberFormat('en-IN').format(estimate)}</strong>
           </div>
 
           <button type="submit" className="btn btn-primary" disabled={submitting || hubsLoading}>
-            {submitting ? 'Booking...' : 'Confirm Booking'}
+            {submitting ? 'Booking…' : 'Confirm Booking'}
           </button>
         </form>
       </div>

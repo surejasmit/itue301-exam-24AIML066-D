@@ -93,6 +93,26 @@ router.post(
 );
 
 /**
+ * GET /api/v1/parcels/all
+ * Agent/Admin route to view all parcels newest-first with customer and hub details.
+ */
+router.get('/all', authGuard, authorize('agent', 'admin'), async (req, res, next) => {
+  try {
+    const parcels = await Parcel.find()
+      .sort({ createdAt: -1 })
+      .populate('originHubId', 'name city')
+      .populate('customerId', 'name email');
+
+    return res.status(200).json({
+      success: true,
+      data: parcels,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
  * GET /api/v1/parcels/my
  * Customer-only route to fetch the logged-in customer's parcels newest-first.
  */
@@ -156,9 +176,9 @@ router.patch('/:id/cancel', authGuard, async (req, res, next) => {
 
 /**
  * PATCH /api/v1/parcels/:id/status
- * Agent-only route to advance a parcel strictly one step forward along FLOW.
+ * Agent/Admin route to advance a parcel strictly one step forward along FLOW.
  */
-router.patch('/:id/status', authGuard, authorize('agent'), async (req, res, next) => {
+router.patch('/:id/status', authGuard, authorize('agent', 'admin'), async (req, res, next) => {
   try {
     const { status } = req.body || {};
     const parcel = await Parcel.findById(req.params.id);
@@ -196,6 +216,31 @@ router.patch('/:id/status', authGuard, authorize('agent'), async (req, res, next
     return res.status(200).json({
       success: true,
       data: parcel,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+/**
+ * DELETE /api/v1/parcels/:id
+ * Admin-only route to permanently delete a parcel from MongoDB (404 if missing).
+ */
+router.delete('/:id', authGuard, authorize('admin'), async (req, res, next) => {
+  try {
+    const parcel = await Parcel.findByIdAndDelete(req.params.id);
+
+    if (!parcel) {
+      return res.status(404).json({
+        success: false,
+        message: 'Parcel not found',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Parcel deleted permanently',
+      data: { id: parcel._id },
     });
   } catch (err) {
     return next(err);

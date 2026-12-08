@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+  <rect x="0" y="670" width="1600" height="230" fill="#334155"/>
+  <rect x="420" y="400" width="660" height="270" rx="8" fill="#f1f5f9"/>
+  <polygon points="400,400 750,315 1100,400" fill="#1d4ed8"/>
+  <rect x="615" y="355" width="270" height="42" rx="6" fill="#0f172a"/>
+  <text x="750" y="382" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="2">SWIFTPARCEL HUB</text>
+  <rect x="470" y="490" width="150" height="180" rx="4" fill="#cbd5e1"/>
+  <rect x="675" y="490" width="150" height="180" rx="4" fill="#cbd5e1"/>
+  <rect x="880" y="490" width="150" height="180" rx="4" fill="#1e293b"/>
+  <rect x="470" y="510" width="150" height="10" fill="#94a3b8"/>
+  <rect x="675" y="510" width="150" height="10" fill="#94a3b8"/>
+</svg>

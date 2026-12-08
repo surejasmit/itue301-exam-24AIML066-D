@@ -6,13 +6,18 @@ const Customer = require('../models/Customer');
 
 const router = express.Router();
 
+const ALLOWED_ROLES = ['customer', 'agent', 'admin'];
+
 /**
  * POST /api/v1/auth/register
- * Public route to register a new customer account.
+ * Public route to register a user.
+ * - role missing or 'customer' -> creates customer.
+ * - role 'agent' or 'admin' -> requires staffCode === process.env.STAFF_INVITE_CODE (else 403).
+ * - any other role -> 400.
  */
 router.post('/register', async (req, res, next) => {
   try {
-    const { name, email, password, phone } = req.body || {};
+    const { name, email, password, phone, role, staffCode } = req.body || {};
 
     // Basic input presence check before hashing or saving
     if (
@@ -29,16 +34,37 @@ router.post('/register', async (req, res, next) => {
       });
     }
 
+    // Default to 'customer' if role is omitted or empty
+    const requestedRole = role === undefined || role === '' ? 'customer' : role;
+
+    // Reject unknown role strings immediately
+    if (!ALLOWED_ROLES.includes(requestedRole)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid role. Allowed roles are 'customer', 'agent', or 'admin'",
+      });
+    }
+
+    // Staff roles ('agent' / 'admin') require a valid STAFF_INVITE_CODE
+    if (requestedRole === 'agent' || requestedRole === 'admin') {
+      const expectedCode = process.env.STAFF_INVITE_CODE;
+      if (!expectedCode || staffCode !== expectedCode) {
+        return res.status(403).json({
+          success: false,
+          message: 'Invalid staff invite code',
+        });
+      }
+    }
+
     // Hash password with bcrypt using 10 salt rounds
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create customer; role is hardcoded to 'customer' to ignore any client-supplied role
     const customer = await Customer.create({
       name: name.trim(),
       email: email.trim().toLowerCase(),
       password: hashedPassword,
       phone: typeof phone === 'string' ? phone.trim() : undefined,
-      role: 'customer',
+      role: requestedRole,
     });
 
     // Return 201 Created without exposing the password field
@@ -52,7 +78,6 @@ router.post('/register', async (req, res, next) => {
       },
     });
   } catch (err) {
-    // Forward Mongoose errors (e.g., 11000 duplicate email, ValidationError) to global errorHandler
     return next(err);
   }
 });
@@ -65,7 +90,6 @@ router.post('/login', async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
 
-    // Ensure both email and password were sent
     if (
       typeof email !== 'string' ||
       email.trim().length === 0 ||
@@ -83,7 +107,6 @@ router.post('/login', async (req, res, next) => {
       '+password'
     );
 
-    // Reject if account does not exist or password does not match the stored bcrypt hash
     if (!customer || !(await bcrypt.compare(password, customer.password))) {
       return res.status(401).json({
         success: false,
@@ -110,7 +133,6 @@ router.post('/login', async (req, res, next) => {
       },
     });
   } catch (err) {
-    // Forward unexpected errors to global errorHandler
     return next(err);
   }
 });

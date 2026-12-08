@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="s3sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="52%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#s3sky)"/>
+  <circle cx="260" cy="180" r="72" fill="#fef08a" opacity="0.9"/>
+  <g fill="#ffffff" opacity="0.75">
+    <ellipse cx="640" cy="165" rx="125" ry="34"/>
+    <ellipse cx="725" cy="158" rx="75" ry="26"/>
+    <ellipse cx="1220" cy="210" rx="115" ry="32"/>
+  </g>
+</svg>

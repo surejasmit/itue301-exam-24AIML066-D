@@ -51,9 +51,9 @@ router.get('/', async (req, res, next) => {
 
 /**
  * PATCH /api/v1/hubs/:id
- * Agent-only route to toggle a hub's isOperational status and invalidate the hubs cache.
+ * Agent/Admin route to toggle a hub's isOperational status and invalidate the hubs cache.
  */
-router.patch('/:id', authGuard, authorize('agent'), async (req, res, next) => {
+router.patch('/:id', authGuard, authorize('agent', 'admin'), async (req, res, next) => {
   try {
     const hub = await Hub.findById(req.params.id);
 

@@ -7,29 +7,32 @@ import BookParcelPage from './pages/BookParcelPage';
 import LoginPage from './pages/LoginPage';
 import MyParcelsPage from './pages/MyParcelsPage';
 
-// Lazy-load AgentPanel so customer bundles do not download agent-only code
+// Lazy-load AgentPanel so customer bundles do not download agent/admin code
 const AgentPanel = lazy(() => import('./pages/AgentPanel'));
 
 /**
- * Root application component defining routes, navigation, and auth context.
+ * Root application component defining routes, role guards, and auth context.
  */
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <div className="app-shell">
+          <a href="#main-content" className="skip-link">
+            Skip to main content
+          </a>
           <NavBar />
 
-          <main className="container main-content">
+          <main id="main-content" tabIndex={-1} className="container main-content">
             <Routes>
               {/* Public login / registration page */}
               <Route path="/" element={<LoginPage />} />
 
-              {/* Authenticated customer routes */}
+              {/* Customer-only routes */}
               <Route
                 path="/book"
                 element={
-                  <ProtectedRoute>
+                  <ProtectedRoute allowedRoles={['customer']}>
                     <BookParcelPage />
                   </ProtectedRoute>
                 }
@@ -37,17 +40,17 @@ export default function App() {
               <Route
                 path="/my-parcels"
                 element={
-                  <ProtectedRoute>
+                  <ProtectedRoute allowedRoles={['customer']}>
                     <MyParcelsPage />
                   </ProtectedRoute>
                 }
               />
 
-              {/* Agent-only lazy-loaded route (non-agents redirect to /my-parcels) */}
+              {/* Agent & Admin lazy-loaded route */}
               <Route
                 path="/agent"
                 element={
-                  <ProtectedRoute requiredRole="agent">
+                  <ProtectedRoute allowedRoles={['agent', 'admin']}>
                     <Suspense
                       fallback={<p className="status-banner">Loading agent tools…</p>}
                     >

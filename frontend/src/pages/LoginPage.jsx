@@ -1,15 +1,23 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import SwiftParcelHero from '../components/SwiftParcelHero';
 import { useAuth } from '../context/AuthContext';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
 
-// Helper to normalize string or array error messages returned by the backend
 const formatError = (msg, fallback) =>
   Array.isArray(msg) ? msg.join(', ') : msg || fallback;
 
+// Quick-fill credentials matching the seeded MongoDB accounts for all 3 roles
+const DEMO_ACCOUNTS = [
+  { label: 'Customer', email: 'customer@swiftparcel.com', pass: 'Customer@123' },
+  { label: 'Agent', email: 'agent@swiftparcel.com', pass: 'Agent@123' },
+  { label: 'Admin', email: 'admin@swiftparcel.com', pass: 'Admin@123' },
+];
+
 /**
- * Authentication page supporting both Login and Registration via a clean mode toggle.
+ * Landing page featuring the Multiplane Scroll Hero at the top,
+ * followed by a "Get started" anchor and the Login / Register form section.
  */
 export default function LoginPage() {
   const [isRegister, setIsRegister] = useState(false);
@@ -18,22 +26,28 @@ export default function LoginPage() {
     email: '',
     password: '',
     phone: '',
+    role: 'customer',
+    staffCode: '',
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { customer, token, role, login } = useAuth();
   const navigate = useNavigate();
 
-  // Update individual form fields cleanly
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  // Switch between Login and Register modes and clear stale errors
   const toggleMode = () => {
     setIsRegister((prev) => !prev);
     setError('');
+  };
+
+  const fillDemo = (account) => {
+    setIsRegister(false);
+    setError('');
+    setForm((prev) => ({ ...prev, email: account.email, password: account.pass }));
   };
 
   const handleSubmit = async (e) => {
@@ -43,12 +57,15 @@ export default function LoginPage() {
 
     try {
       const endpoint = isRegister ? '/auth/register' : '/auth/login';
+      const isStaffSignup = form.role === 'agent' || form.role === 'admin';
       const payload = isRegister
         ? {
             name: form.name.trim(),
             email: form.email.trim(),
             password: form.password,
             phone: form.phone.trim(),
+            role: form.role,
+            ...(isStaffSignup ? { staffCode: form.staffCode.trim() } : {}),
           }
         : {
             email: form.email.trim(),
@@ -66,7 +83,6 @@ export default function LoginPage() {
         throw new Error(formatError(data.message, 'Authentication failed'));
       }
 
-      // If /register succeeded without returning a JWT, sign in immediately to obtain token
       let authPayload = data;
       if (isRegister && !data.token) {
         const loginRes = await fetch(`${API_URL}/auth/login`, {
@@ -84,11 +100,11 @@ export default function LoginPage() {
         authPayload = loginData;
       }
 
-      // Persist session in AuthContext + localStorage
       login(authPayload.customer, authPayload.token);
 
-      // Navigate customers to /my-parcels and dispatch agents to /agent
-      const targetRoute = authPayload.customer?.role === 'agent' ? '/agent' : '/my-parcels';
+      const userRole = authPayload.customer?.role;
+      const targetRoute =
+        userRole === 'agent' || userRole === 'admin' ? '/agent' : '/my-parcels';
       navigate(targetRoute);
     } catch (err) {
       setError(err.message);
@@ -97,102 +113,181 @@ export default function LoginPage() {
     }
   };
 
+  const dashboardRoute = role === 'agent' || role === 'admin' ? '/agent' : '/my-parcels';
+
   return (
-    <section className="auth-layout">
-      <div className="auth-intro">
-        <h1>Ship parcels with predictable hub tracking.</h1>
-        <p className="muted-text">
-          Book domestic dispatches from verified origin hubs, compute transparent rates upfront,
-          and follow every parcel from booking to delivery.
-        </p>
+    <>
+      <div className="hero-bleed">
+        <SwiftParcelHero />
       </div>
 
-      <div className="card auth-card">
-        <div className="auth-header">
-          <h2>{isRegister ? 'Create customer account' : 'Sign in to SwiftParcel'}</h2>
+      <div className="hero-cta-strip">
+        <a href="#login-section" className="btn btn-primary">
+          Get started
+        </a>
+      </div>
+
+      <section id="login-section" className="auth-layout">
+        <div className="auth-intro">
+          <span className="section-eyebrow">SwiftParcel · Dispatch &amp; Tracking</span>
+          <h1>Login to track your parcels</h1>
           <p className="muted-text">
-            {isRegister
-              ? 'Register with your contact details to start booking parcels.'
-              : 'Enter your email and password to manage bookings.'}
+            Book domestic dispatches from verified origin hubs, compute transparent rates upfront,
+            and follow every parcel from booking to delivery.
           </p>
+
+          {token && (
+            <div className="alert alert-success" style={{ marginTop: '1.25rem' }}>
+              <div>
+                Signed in as <strong>{customer?.name}</strong> ({role}).
+              </div>
+              <Link to={dashboardRoute} className="btn-link">
+                Continue to your dashboard
+              </Link>
+            </div>
+          )}
         </div>
 
-        {error && (
-          <div className="alert alert-error" role="alert">
-            {error}
+        <div className="card auth-card">
+          <div className="auth-header">
+            <h2>{isRegister ? 'Create customer account' : 'Sign in to SwiftParcel'}</h2>
+            <p className="muted-text">
+              {isRegister
+                ? 'Register with your contact details to start booking parcels.'
+                : 'Enter your email and password or select a demo role below.'}
+            </p>
           </div>
-        )}
 
-        <form onSubmit={handleSubmit} className="stack-form">
-          {isRegister && (
+          {!isRegister && (
+            <div className="demo-roles" aria-label="Quick fill demo accounts">
+              {DEMO_ACCOUNTS.map((acct) => (
+                <button
+                  key={acct.label}
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => fillDemo(acct)}
+                >
+                  {acct.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {error && (
+            <div className="alert alert-error" role="alert" aria-live="polite">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="stack-form">
+            {isRegister && (
+              <div className="form-group">
+                <label htmlFor="name">Full Name</label>
+                <input
+                  id="name"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  value={form.name}
+                  onChange={handleChange}
+                  placeholder="Aarav Patel…"
+                />
+              </div>
+            )}
+
             <div className="form-group">
-              <label htmlFor="name">Full Name</label>
+              <label htmlFor="email">Email Address</label>
               <input
-                id="name"
-                name="name"
-                type="text"
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                spellCheck={false}
                 required
-                value={form.name}
+                value={form.email}
                 onChange={handleChange}
-                placeholder="Aarav Patel"
+                placeholder="you@example.com…"
               />
             </div>
-          )}
 
-          <div className="form-group">
-            <label htmlFor="email">Email Address</label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              required
-              value={form.email}
-              onChange={handleChange}
-              placeholder="you@example.com"
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              required
-              value={form.password}
-              onChange={handleChange}
-              placeholder="Enter your password"
-            />
-          </div>
-
-          {isRegister && (
             <div className="form-group">
-              <label htmlFor="phone">Phone Number</label>
+              <label htmlFor="password">Password</label>
               <input
-                id="phone"
-                name="phone"
-                type="tel"
-                value={form.phone}
+                id="password"
+                name="password"
+                type="password"
+                autoComplete={isRegister ? 'new-password' : 'current-password'}
+                required
+                value={form.password}
                 onChange={handleChange}
-                placeholder="9876543210"
+                placeholder="Enter your password…"
               />
             </div>
-          )}
 
-          <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
-            {loading ? 'Please wait...' : isRegister ? 'Create Account' : 'Sign In'}
-          </button>
-        </form>
+            {isRegister && (
+              <>
+                <div className="form-group">
+                  <label htmlFor="phone">Phone Number</label>
+                  <input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={form.phone}
+                    onChange={handleChange}
+                    placeholder="9876543210…"
+                  />
+                </div>
 
-        <div className="auth-footer">
-          <span className="muted-text">
-            {isRegister ? 'Already have an account?' : 'New to SwiftParcel?'}
-          </span>
-          <button type="button" onClick={toggleMode} className="btn-link">
-            {isRegister ? 'Sign in instead' : 'Register now'}
-          </button>
+                <div className="form-group">
+                  <label htmlFor="role">I am a</label>
+                  <select
+                    id="role"
+                    name="role"
+                    value={form.role}
+                    onChange={handleChange}
+                  >
+                    <option value="customer">Customer</option>
+                    <option value="agent">Delivery Agent</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+
+                {(form.role === 'agent' || form.role === 'admin') && (
+                  <div className="form-group">
+                    <label htmlFor="staffCode">Staff invite code</label>
+                    <input
+                      id="staffCode"
+                      name="staffCode"
+                      type="password"
+                      autoComplete="off"
+                      required
+                      value={form.staffCode}
+                      onChange={handleChange}
+                      placeholder="Enter staff invite code…"
+                    />
+                  </div>
+                )}
+              </>
+            )}
+
+            <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
+              {loading ? 'Please wait…' : isRegister ? 'Create Account' : 'Sign In'}
+            </button>
+          </form>
+
+          <div className="auth-footer">
+            <span className="muted-text">
+              {isRegister ? 'Already have an account?' : 'New to SwiftParcel?'}
+            </span>
+            <button type="button" onClick={toggleMode} className="btn-link">
+              {isRegister ? 'Sign in instead' : 'Register now'}
+            </button>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

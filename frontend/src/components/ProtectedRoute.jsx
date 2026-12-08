@@ -3,19 +3,19 @@ import { useAuth } from '../context/AuthContext';
 
 /**
  * Route guard component.
- * Redirects to "/" when unauthenticated, and to "/my-parcels" if requiredRole does not match.
+ * - Redirects to "/" if there is no token.
+ * - If allowedRoles is passed and role is not permitted, redirects to that role's home route.
  */
-export default function ProtectedRoute({ children, requiredRole }) {
+export default function ProtectedRoute({ children, allowedRoles }) {
   const { token, role } = useAuth();
 
-  // Block unauthenticated users and send them to the login page
   if (!token) {
     return <Navigate to="/" replace />;
   }
 
-  // Block users who lack the required role (e.g., non-agents opening /agent)
-  if (requiredRole && role !== requiredRole) {
-    return <Navigate to="/my-parcels" replace />;
+  if (allowedRoles && !allowedRoles.includes(role)) {
+    const homeRoute = role === 'agent' || role === 'admin' ? '/agent' : '/my-parcels';
+    return <Navigate to={homeRoute} replace />;
   }
 
   return children;

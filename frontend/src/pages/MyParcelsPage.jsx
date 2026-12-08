@@ -105,16 +105,28 @@ export default function MyParcelsPage() {
       ? parcels
       : parcels.filter((parcel) => parcel.status === statusFilter);
 
+  // Derived summary counts for the header metric strip
+  const activeCount = parcels.filter(
+    (p) => p.status !== 'delivered' && p.status !== 'cancelled'
+  ).length;
+  const deliveredCount = parcels.filter((p) => p.status === 'delivered').length;
+
   return (
     <section className="page-section">
-      <div className="page-header-row">
-        <div>
+      <div className="page-hero">
+        <div className="page-hero-copy">
+          <span className="page-hero-eyebrow">SwiftParcel · Shipment Tracker</span>
           <h1>My Parcels</h1>
-          <p className="muted-text">View your booked shipments or filter by delivery status.</p>
+          <p>View your booked shipments, filter by status, or cancel pending dispatches.</p>
+          <div className="hero-metrics">
+            <span className="hero-metric-pill mono">{parcels.length} Total</span>
+            <span className="hero-metric-pill mono">{activeCount} Active</span>
+            <span className="hero-metric-pill mono">{deliveredCount} Delivered</span>
+          </div>
         </div>
 
         <div className="toolbar-actions">
-          <div className="filter-group">
+          <div className="filter-group filter-group-hero">
             <label htmlFor="statusFilter">Filter by status</label>
             <select
               id="statusFilter"
@@ -129,21 +141,21 @@ export default function MyParcelsPage() {
             </select>
           </div>
 
-          <Link to="/book" className="btn btn-primary">
+          <Link to="/book" className="btn btn-hero-light">
             Book New Parcel
           </Link>
         </div>
       </div>
 
       {error && (
-        <div className="alert alert-error" role="alert">
+        <div className="alert alert-error" role="alert" aria-live="polite">
           {error}
         </div>
       )}
 
       {loading && (
         <div role="status" aria-live="polite">
-          <p className="status-banner">Loading your parcels...</p>
+          <p className="status-banner">Loading your parcels…</p>
           <div className="parcel-grid" aria-busy="true">
             <div className="card skeleton-card" />
             <div className="card skeleton-card" />
@@ -163,7 +175,7 @@ export default function MyParcelsPage() {
 
       {!loading && parcels.length > 0 && filteredParcels.length === 0 && (
         <div className="card empty-state">
-          <p className="muted-text">No parcels match the &quot;{statusFilter}&quot; status.</p>
+          <p className="muted-text">No parcels match the “{statusFilter}” status.</p>
         </div>
       )}
 

@@ -28,7 +28,9 @@ export default function ParcelCard({
       {/* Top row: tracking ID + express tag + status pill */}
       <div className="parcel-card-header">
         <div className="parcel-id-group">
-          <span className="parcel-tracking mono">{trackingId}</span>
+          <span className="parcel-tracking mono" translate="no">
+            {trackingId}
+          </span>
           {/* Show EXPRESS tag only when serviceType === 'express' */}
           {serviceType === 'express' && <span className="express-tag">EXPRESS</span>}
         </div>
@@ -62,7 +64,7 @@ export default function ParcelCard({
         </div>
         <div className="parcel-detail-row">
           <dt>Charge</dt>
-          <dd className="mono">₹{charge}</dd>
+          <dd className="mono">₹{new Intl.NumberFormat('en-IN').format(charge)}</dd>
         </div>
       </dl>
 
@@ -72,6 +74,7 @@ export default function ParcelCard({
           <button
             type="button"
             className="btn btn-danger-outline btn-sm"
+            aria-label={`Cancel parcel ${trackingId}`}
             onClick={() => onCancel(trackingId)}
           >
             Cancel

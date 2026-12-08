@@ -3,14 +3,16 @@ import { useAuth } from '../context/AuthContext';
 
 /**
  * Top navigation bar using React Router <Link> (no full-page reload).
- * Displays links conditionally based on login state and user role.
+ * Displays links by role (customer, agent, admin), a role badge, and Logout.
  */
 export default function NavBar() {
   const { customer, token, role, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  // Clear auth state and return user to the login page
+  const isStaff = role === 'agent' || role === 'admin';
+  const brandTarget = token ? (isStaff ? '/agent' : '/my-parcels') : '/';
+
   const handleLogout = () => {
     logout();
     navigate('/');
@@ -19,27 +21,35 @@ export default function NavBar() {
   return (
     <header className="navbar">
       <div className="container navbar-inner">
-        {/* Brand mark linking to home or role landing page */}
-        <Link to={token ? (role === 'agent' ? '/agent' : '/my-parcels') : '/'} className="brand">
+        <Link to={brandTarget} className="brand" translate="no">
           <span className="brand-mark" aria-hidden="true">SP</span>
           <span>SwiftParcel</span>
         </Link>
 
-        {/* Role-aware navigation links */}
         <nav className="nav-links" aria-label="Primary">
           {!token && (
-            <Link to="/" className={`nav-link ${pathname === '/' ? 'active' : ''}`}>
-              Sign In
-            </Link>
+            <>
+              <a href="#login-section" className="nav-link active">
+                Sign In
+              </a>
+              <a href="#login-section" className="btn btn-primary btn-sm">
+                Get started
+              </a>
+            </>
           )}
 
           {token && role === 'customer' && (
             <>
-              <Link to="/book" className={`nav-link ${pathname === '/book' ? 'active' : ''}`}>
+              <Link
+                to="/book"
+                aria-current={pathname === '/book' ? 'page' : undefined}
+                className={`nav-link ${pathname === '/book' ? 'active' : ''}`}
+              >
                 Book Parcel
               </Link>
               <Link
                 to="/my-parcels"
+                aria-current={pathname === '/my-parcels' ? 'page' : undefined}
                 className={`nav-link ${pathname === '/my-parcels' ? 'active' : ''}`}
               >
                 My Parcels
@@ -47,17 +57,20 @@ export default function NavBar() {
             </>
           )}
 
-          {token && role === 'agent' && (
-            <Link to="/agent" className={`nav-link ${pathname === '/agent' ? 'active' : ''}`}>
+          {token && isStaff && (
+            <Link
+              to="/agent"
+              aria-current={pathname === '/agent' ? 'page' : undefined}
+              className={`nav-link ${pathname === '/agent' ? 'active' : ''}`}
+            >
               Agent Panel
             </Link>
           )}
 
           {token && (
             <div className="nav-user">
-              <span className="nav-user-name">
-                {customer?.name} ({role})
-              </span>
+              <span className="nav-user-name">{customer?.name}</span>
+              <span className={`role-badge role-${role}`}>{role}</span>
               <button type="button" onClick={handleLogout} className="btn btn-outline btn-sm">
                 Logout
               </button>

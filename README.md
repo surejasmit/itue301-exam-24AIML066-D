@@ -1,225 +1,119 @@
-# Full-Stack Starter Template
+# SwiftParcel
 
-A modular, topic-independent full-stack web development starter built with **React + Vite**, **Node.js + Express**, and **Neon Serverless PostgreSQL**.
-
-Designed as a clean foundation that can be rapidly adapted to any resource domain by updating the database schema, validation rules, API endpoints, and UI labels.
+A full-stack courier booking and parcel tracking system built with **React (Vite)**, **Node.js + Express**, **MongoDB + Mongoose**, **JWT + bcrypt**, **`node-cache`**, and **Node `EventEmitter`**.
 
 ---
 
-## Tech Stack
+## Prerequisites
 
-- **Frontend:** React, Vite, JavaScript (ES6+), React Router DOM, Axios, Modular CSS3
-- **Backend:** Node.js, Express.js, `pg`, `dotenv`, `cors`
-- **Database:** PostgreSQL (Neon Serverless PostgreSQL with SSL)
-
----
-
-## Folder Structure
-
-```text
-.
-├── backend/
-│   ├── src/
-│   │   ├── config/
-│   │   │   ├── db.js                 # pg Pool, SSL setup, query helper, testConnection
-│   │   │   └── env.js                # Environment variable loading and flags
-│   │   ├── controllers/
-│   │   │   └── itemController.js     # HTTP request/response handlers
-│   │   ├── database/
-│   │   │   └── initDB.js             # CREATE TABLE IF NOT EXISTS initialization
-│   │   ├── middleware/
-│   │   │   ├── errorMiddleware.js    # Centralized Express error handler
-│   │   │   ├── notFoundMiddleware.js # 404 route handler
-│   │   │   └── validateMiddleware.js # Request body & param validation middleware
-│   │   ├── repositories/
-│   │   │   └── itemRepository.js     # Parameterized SQL queries
-│   │   ├── routes/
-│   │   │   ├── index.js              # API router (/api/health, /api/items)
-│   │   │   └── itemRoutes.js         # CRUD routes for /api/items
-│   │   ├── services/
-│   │   │   └── itemService.js        # Business logic layer
-│   │   ├── utils/
-│   │   │   ├── ApiError.js           # Operational HTTP error class
-│   │   │   ├── asyncHandler.js       # Async wrapper forwarding errors to Express
-│   │   │   └── responseFormatter.js  # Standardized JSON response helper
-│   │   ├── validators/
-│   │   │   └── itemValidator.js      # Payload validation and sanitization
-│   │   ├── app.js                    # Express app configuration
-│   │   └── server.js                 # HTTP server startup and graceful shutdown
-│   ├── .env.example
-│   └── package.json
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── assets/
-│   │   │   ├── icons/
-│   │   │   └── images/
-│   │   ├── components/
-│   │   │   ├── common/               # Loading, ErrorMessage, ResourceForm
-│   │   │   ├── layout/               # Navbar, Sidebar, Footer
-│   │   │   └── ui/                   # Button, Input, Card, Table
-│   │   ├── context/                  # AppProvider & context definition
-│   │   ├── hooks/                    # useApp, useItems
-│   │   ├── layouts/                  # MainLayout
-│   │   ├── pages/                    # Home, Dashboard, NotFound
-│   │   ├── routes/                   # AppRoutes
-│   │   ├── services/                 # Axios instance & itemService
-│   │   ├── styles/                   # variables.css, global.css, layout.css, components.css
-│   │   ├── utils/                    # Formatting helpers
-│   │   ├── App.jsx
-│   │   └── main.jsx
-│   ├── .env.example
-│   └── package.json
-├── .gitignore
-├── package.json
-└── README.md
-```
+- **Node.js** (v18 or later) and **npm**
+- **MongoDB Atlas** cluster (or a local MongoDB instance)
+- **Git** and **Postman** / **Thunder Client** (for API verification)
 
 ---
 
-## Installation
+## MongoDB Atlas Setup
 
-Install dependencies for both `backend` and `frontend` from the project root:
-
-```bash
-npm run install:all
-```
-
-Or install each workspace individually:
-
-```bash
-cd backend && npm install
-cd ../frontend && npm install
-```
-
----
-
-## Neon PostgreSQL Setup
-
-1. Create or open your project in the [Neon Console](https://console.neon.tech/).
-2. Copy your PostgreSQL connection string (`DATABASE_URL`), which looks like:
-   ```text
-   postgresql://USER:PASSWORD@ep-xxxxxx.region.aws.neon.tech/neondb?sslmode=require
-   ```
-3. Create `backend/.env` from `backend/.env.example` and paste your `DATABASE_URL`.
-4. Initialize the database table (also runs automatically on backend startup when configured):
+1. Create a free cluster in [MongoDB Atlas](https://www.mongodb.com/atlas) and create a database user with read/write permissions.
+2. Under **Network Access**, add your current IP address (or `0.0.0.0/0` for temporary exam/lab testing) to the **IP Allowlist**.
+3. Copy your Atlas connection string (`mongodb+srv://<username>:<password>@<cluster-url>/swiftparcel?retryWrites=true&w=majority`).
+4. Create `backend/.env` from `backend/.env.example` and paste your Atlas connection string into `MONGO_URI` along with a strong `JWT_SECRET` (never commit `backend/.env`).
+5. Populate the initial hubs and test user accounts by running the seed script from `backend/`:
    ```bash
-   npm run db:init
+   cd backend
+   node seed.js
    ```
 
-`backend/src/config/db.js` automatically enables SSL (`ssl: { rejectUnauthorized: false }`) for Neon / remote PostgreSQL connections and keeps credentials strictly on the backend.
-
 ---
 
-## Environment Variables
-
-### Backend (`backend/.env`)
-
-Copy `backend/.env.example` to `backend/.env`:
-
-| Variable | Description | Example |
-| --- | --- | --- |
-| `PORT` | Port for the Express API server | `5000` |
-| `NODE_ENV` | Runtime environment (`development` or `production`) | `development` |
-| `CLIENT_URL` | Allowed frontend origin(s) for CORS | `http://localhost:5173` |
-| `DATABASE_URL` | Neon PostgreSQL connection string | `postgresql://user:pass@host.neon.tech/db?sslmode=require` |
-
-### Frontend (`frontend/.env`)
-
-Copy `frontend/.env.example` to `frontend/.env`:
-
-| Variable | Description | Example |
-| --- | --- | --- |
-| `VITE_API_BASE_URL` | Base URL for backend API requests | `http://localhost:5000/api` |
-
----
-
-## Running the Application
-
-### Start Both Servers Together (from root)
+## Backend Run Steps
 
 ```bash
+cd backend
+npm install
+cp .env.example .env   # On Windows PowerShell: Copy-Item .env.example .env
+# Edit backend/.env with your MONGO_URI, JWT_SECRET, and PORT=5000
+node seed.js
+npm start              # Runs: node server.js
+```
+
+The API listens on `http://localhost:5000` (health check: `GET /api/health`).
+
+---
+
+## Frontend Run Steps
+
+```bash
+cd frontend
+npm install
+cp .env.example .env   # On Windows PowerShell: Copy-Item .env.example .env
+# Confirm frontend/.env contains: VITE_API_URL=http://localhost:5000/api/v1
 npm run dev
 ```
 
-### Start Individually
-
-Backend (with `nodemon`):
-
-```bash
-npm run dev:backend
-# or inside backend/: npm run dev
-```
-
-Frontend (Vite dev server):
-
-```bash
-npm run dev:frontend
-# or inside frontend/: npm run dev
-```
-
-Default URLs:
-- Frontend: `http://localhost:5173`
-- Backend API: `http://localhost:5000`
-- Health Check: `http://localhost:5000/api/health`
+Open the Vite dev URL shown in the terminal (typically `http://localhost:5173`).
 
 ---
 
-## API Documentation
+## Seeded Test Accounts & Hubs
 
-Base URL: `http://localhost:5000/api`
+Running `node seed.js` inserts 4 hubs (Mumbai, Pune, Ahmedabad operational; Vadodara `isOperational: false`) and creates these accounts if they do not already exist:
 
-### Health Check
-
-- **GET `/api/health`**  
-  Returns server uptime and Neon PostgreSQL connection status.
-
-### Generic Resource CRUD (`/api/items`)
-
-| Method | Endpoint | Description | Status Codes |
-| --- | --- | --- | --- |
-| `GET` | `/api/items` | List all items (supports `?search=`, `?category=`, `?status=`) | `200`, `503` |
-| `GET` | `/api/items/:id` | Fetch a single item by ID | `200`, `400`, `404` |
-| `POST` | `/api/items` | Create a new item | `201`, `400` |
-| `PUT` | `/api/items/:id` | Update an existing item | `200`, `400`, `404` |
-| `DELETE` | `/api/items/:id` | Delete an item | `200`, `400`, `404` |
-
-#### Sample Request Body (`POST /api/items` & `PUT /api/items/:id`)
-
-```json
-{
-  "title": "Sample Resource",
-  "description": "Optional summary notes",
-  "category": "General",
-  "status": "active"
-}
-```
-
-Valid `status` values: `active`, `pending`, `archived`.
+| Role | Email | Password | Notes |
+| :--- | :--- | :--- | :--- |
+| `agent` | `agent@swiftparcel.com` | `Agent@123` | Can toggle hub status and advance parcel lifecycle |
+| `customer` | `customer@swiftparcel.com` | `Customer@123` | Can book, view, and cancel own `booked` parcels |
 
 ---
 
-## Customizing for Any Assigned Topic
+## API Endpoints (`/api/v1`)
 
-Follow these steps to adapt the generic `Item` module to your assigned domain:
+| # | Method & Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| 1 | `POST /api/v1/auth/register` | Public | Registers a new user (always sets `role: 'customer'`, hashes password with `bcrypt`, returns `201`) |
+| 2 | `POST /api/v1/auth/login` | Public | Verifies credentials and returns a 1-hour JWT `{ id, role }` + user profile (`401` on mismatch) |
+| 3 | `GET /api/v1/hubs` | Public | Returns all hubs; served from `node-cache` (`hubs:all`, `stdTTL: 60`) with `X-Cache: HIT/MISS` |
+| 4 | `PATCH /api/v1/hubs/:id` | Agent | Toggles `isOperational` on a hub and invalidates `cache.del('hubs:all')` (`404` if missing) |
+| 5 | `POST /api/v1/parcels` | Customer | Validates body, checks operational hub, computes charge server-side, emits `parcel-booked`, returns `201` |
+| 6 | `GET /api/v1/parcels/my` | Customer | Returns logged-in customer's parcels sorted newest-first with populated `originHubId` (`name`, `city`) |
+| 7 | `PATCH /api/v1/parcels/:id/cancel` | Owner | Cancels own parcel (`403` if not owner) only when `status === 'booked'` (`400` otherwise) |
+| 8 | `PATCH /api/v1/parcels/:id/status` | Agent | Advances parcel strictly one step forward: `booked -> in-transit -> out-for-delivery -> delivered` |
 
-1. **Branding & Theme**
-   - Update `DEFAULT_APP_CONFIG` in `frontend/src/context/AppContext.jsx` (`appName`, `appSubtitle`, `resourceSingular`, `resourcePlural`).
-   - Update the document `<title>` in `frontend/index.html`.
-   - Adjust colors, fonts, and spacing tokens in `frontend/src/styles/variables.css`.
+---
 
-2. **Database Schema (`backend/src/database/initDB.js`)**
-   - Rename `items` or add domain-specific columns inside `CREATE TABLE IF NOT EXISTS`.
-   - Run `npm run db:init` (or recreate the table in Neon if modifying an existing table).
+## Richardson Maturity Model Level
 
-3. **Backend Layers**
-   - **Validator:** Update field checks in `backend/src/validators/itemValidator.js`.
-   - **Repository:** Update SQL queries (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) in `backend/src/repositories/itemRepository.js` using parameterized `$1, $2, ...` placeholders.
-   - **Service & Controller:** Adjust business rules in `backend/src/services/itemService.js` and handlers in `backend/src/controllers/itemController.js`.
-   - **Routes:** Rename or add endpoints in `backend/src/routes/itemRoutes.js` and register them in `backend/src/routes/index.js`.
+**Level 2 (Resources + HTTP Verbs + Status Codes)**
 
-4. **Frontend CRUD & Pages**
-   - Update API functions in `frontend/src/services/itemService.js`.
-   - Update form inputs and validation in `frontend/src/components/common/ResourceForm.jsx`.
-   - Update table columns and filters in `frontend/src/pages/Dashboard.jsx`.
-   - Add any additional pages in `frontend/src/pages/` and register routes in `frontend/src/routes/AppRoutes.jsx` and navigation links in `Navbar.jsx` / `Sidebar.jsx`.
+SwiftParcel models domain entities using resource-oriented URIs (`/auth`, `/hubs`, `/parcels`) combined with appropriate HTTP methods (`GET`, `POST`, `PATCH`) for distinct actions. It returns accurate semantic HTTP status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `500`), stopping before Level 3 because responses do not embed HATEOAS hypermedia control links.
+
+---
+
+## Frontend Bundle Size Evidence (`React.lazy`)
+
+| Build Mode | Main JS Chunk (`index-*.js`) | Lazy Chunk (`AgentPanel-*.js`) | Total JS / Observation |
+| :--- | :--- | :--- | :--- |
+| Before lazy loading | `___ kB` (gzip: `___ kB`) | `None` | `___ kB` |
+| After lazy loading | `___ kB` (gzip: `___ kB`) | `___ kB` (gzip: `___ kB`) | `___ kB` |
+
+---
+
+## Hub Cache Timing Evidence (`GET /api/v1/hubs`)
+
+| Run | `X-Cache` Header | Response Time (ms) | Notes |
+| :--- | :--- | :--- | :--- |
+| 1 | `MISS` | `___` | Cold request (queries MongoDB) |
+| 2 | `MISS` | `___` | After `PATCH /api/v1/hubs/:id` cache invalidation |
+| 3 | `MISS` | `___` | After second `PATCH /api/v1/hubs/:id` cache invalidation |
+| 4 | `HIT` | `___` | Served from `node-cache` memory |
+| 5 | `HIT` | `___` | Served from `node-cache` memory |
+| 6 | `HIT` | `___` | Served from `node-cache` memory |
+| **Average** | **MISS vs HIT** | **`___ ms` vs `___ ms`** | **Speedup: `___x`** |
+
+*Interpretation:* [Fill in 1 sentence comparing your measured average `MISS` latency from MongoDB against your average `HIT` latency from `node-cache` and confirming fresh reads after `PATCH` invalidation.]
+
+---
+
+## Horizontal Scaling Analysis
+
+If SwiftParcel runs across multiple Express instances behind a load balancer, both `node-cache` and Node's in-process `EventEmitter` break because they live inside each instance's local RAM: invalidating `hubs:all` on Instance A leaves stale hub data cached on Instances B and C, and any pending `EventEmitter` notification job is lost if that process restarts. To scale reliably, replace `node-cache` with a shared external store like **Redis** so every instance reads and invalidates the same cache key, and replace `EventEmitter` with a durable message queue such as **RabbitMQ**, **Kafka**, or **BullMQ** processed by background workers. Externalizing both cache state and asynchronous jobs keeps the API tier **stateless**, allowing any server instance to handle any request identically.
