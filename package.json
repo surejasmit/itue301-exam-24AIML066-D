@@ -1,0 +1,16 @@
+{
+  "name": "fullstack-starter-template",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reusable full-stack starter template with React, Vite, Express, and Neon PostgreSQL",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev": "node -e \"const { spawn } = require('child_process'); const run = (dir, cmd) => spawn(cmd, { cwd: dir, stdio: 'inherit', shell: true }); const b = run('backend', 'npm run dev'); const f = run('frontend', 'npm run dev'); const stop = () => { b.kill(); f.kill(); process.exit(); }; process.on('SIGINT', stop); process.on('SIGTERM', stop);\"",
+    "start:backend": "npm --prefix backend start",
+    "build:frontend": "npm --prefix frontend run build",
+    "lint:frontend": "npm --prefix frontend run lint",
+    "db:init": "npm --prefix backend run db:init"
+  }
+}
