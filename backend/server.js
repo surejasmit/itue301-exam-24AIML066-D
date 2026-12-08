@@ -6,7 +6,6 @@ const cors = require('cors');
 const connectDB = require('./config/db');
 const requestLogger = require('./middleware/requestLogger');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
-const registerParcelListeners = require('./listeners/parcelListener');
 const apiRoutes = require('./routes');
 const authRoutes = require('./routes/auth');
 const hubRoutes = require('./routes/hubs');
@@ -39,8 +38,8 @@ app.use(notFound);
 // 8. Global error handler (must be registered last)
 app.use(errorHandler);
 
-// 9. Register event listeners and start listening on process.env.PORT
-registerParcelListeners();
+// 9. Register notification event listener once and start listening on process.env.PORT
+require('./listeners/notificationListener');
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`SwiftParcel server running on port ${PORT}`);

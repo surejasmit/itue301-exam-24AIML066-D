@@ -1,7 +1,9 @@
-// Import Express Router, models, and middleware
+// Import Express Router, models, event emitter, and middleware
 const express = require('express');
 const Parcel = require('../models/Parcel');
 const Hub = require('../models/Hub');
+const Customer = require('../models/Customer');
+const parcelEvents = require('../events/parcelEvents');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
 const validateParcel = require('../middleware/validateParcel');
@@ -68,6 +70,16 @@ router.post(
         weightKg,
         serviceType,
         charge,
+      });
+
+      // Look up logged-in customer's email for the booking notification event
+      const customer = await Customer.findById(req.user.id).select('email').lean();
+
+      // Emit 'parcel-booked' BEFORE sending 201; do NOT await listener work
+      parcelEvents.emit('parcel-booked', {
+        trackingId: parcel.trackingId,
+        destinationCity: parcel.destinationCity,
+        email: customer ? customer.email : null,
       });
 
       return res.status(201).json({
