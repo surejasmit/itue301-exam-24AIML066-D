@@ -9,6 +9,8 @@ const { notFound, errorHandler } = require('./middleware/errorHandler');
 const registerParcelListeners = require('./listeners/parcelListener');
 const apiRoutes = require('./routes');
 const authRoutes = require('./routes/auth');
+const hubRoutes = require('./routes/hubs');
+const parcelRoutes = require('./routes/parcels');
 
 // Initialize Express application
 const app = express();
@@ -27,6 +29,8 @@ app.use(express.json());
 
 // 6. Mount routers
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/hubs', hubRoutes);
+app.use('/api/v1/parcels', parcelRoutes);
 app.use('/api', apiRoutes);
 
 // 7. Handle unmatched routes with 404 JSON
